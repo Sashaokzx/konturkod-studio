@@ -1,0 +1,28 @@
+{{define "content"}}
+<section class="auth-panel">
+  <form id="admin-login-form" class="card auth-card" novalidate>
+    <h1>Вход в панель КонтурКод</h1>
+    <p class="muted">Защищённый доступ к каталогу услуг, слотам, заказам и журналу безопасности.</p>
+
+    <label class="field">
+      <span>Логин</span>
+      <input type="text" name="username" id="login-username" class="input" required autocomplete="username" maxlength="128" placeholder="Введите логин">
+    </label>
+    <label class="field">
+      <span>Пароль</span>
+      <input type="password" name="password" id="login-password" class="input" required autocomplete="current-password" maxlength="256" placeholder="Введите пароль">
+    </label>
+
+    {{if .TOTPEnabled}}
+    <label class="field">
+      <span>Код 2FA (Google Authenticator / TOTP)</span>
+      <input type="text" name="totp_code" id="login-totp" class="input mono-value" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" required>
+    </label>
+    {{end}}
+
+    <div id="admin-login-error" class="form-error" role="alert" hidden></div>
+
+    <button type="submit" id="admin-login-submit" class="btn btn-primary btn-block">Войти в панель</button>
+  </form>
+</section>
+{{end}}

@@ -1,0 +1,53 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>Отслеживание статуса заказа</h1>
+    <p class="muted">Введите номер заказа и приватный токен, чтобы увидеть визуальную шкалу этапов, состав услуг и историю обновлений.</p>
+  </div>
+  <a href="/" class="btn btn-outline">В каталог услуг</a>
+</div>
+
+<div class="tracker-shell">
+  <form id="order-lookup-form" class="card lookup-form" novalidate>
+    <h2>Данные доступа</h2>
+    <p class="muted small-text">Номер и одноразовый токен выдаются сразу после оформления заявки. Email в отчёте частично скрыт для защиты приватности.</p>
+    <label class="field">
+      <span>Номер заказа</span>
+      <input type="text" name="order_number" id="lookup-order-number" class="input mono-value" required maxlength="64" value="{{.InitialOrderNumber}}" placeholder="RC-20261221-XXXXXX">
+    </label>
+    <label class="field">
+      <span>Приватный токен проверки</span>
+      <input type="text" name="lookup_token" id="lookup-token-input" class="input mono-value" required maxlength="256" placeholder="Вставьте одноразовый токен">
+    </label>
+    <div id="lookup-error-box" class="form-error" role="alert" hidden></div>
+    <button type="submit" id="lookup-submit-btn" class="btn btn-primary btn-block">Показать статус заказа</button>
+  </form>
+
+  <section id="lookup-placeholder-card" class="card tracker-guide">
+    <h2>Как работает трекер КонтурКод</h2>
+    <div class="tracker-steps-preview" aria-hidden="true">
+      <div class="tstep is-done"><span class="tstep-dot">1</span><span>Новый</span></div>
+      <div class="tstep is-done"><span class="tstep-dot">2</span><span>Подтверждён</span></div>
+      <div class="tstep is-current"><span class="tstep-dot">3</span><span>В работе</span></div>
+      <div class="tstep"><span class="tstep-dot">4</span><span>На проверке</span></div>
+      <div class="tstep"><span class="tstep-dot">5</span><span>Сдан</span></div>
+    </div>
+    <ul class="check-list">
+      <li>Каждый переход этапа фиксируется с точным временем и комментарием студии</li>
+      <li>Невозможно подсмотреть чужой заказ перебором — действует rate-limit и SHA-256 проверка токена</li>
+      <li>При отмене заказа на ранних этапах слоты автоматически возвращаются в каталог</li>
+    </ul>
+  </section>
+
+  <section id="lookup-result-card" class="card tracker-result-card" hidden>
+    <div class="tracker-result-head">
+      <div>
+        <span class="muted small-text">Карточка заказа</span>
+        <h2 id="lookup-order-heading" class="mono-value"></h2>
+      </div>
+      <span id="lookup-status-pill" class="badge badge-info"></span>
+    </div>
+    <div id="lookup-receipt-details" class="receipt-details"></div>
+  </section>
+</div>
+{{end}}

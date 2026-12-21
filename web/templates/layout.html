@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{.CSRFToken}}">
+  {{if .AdminBase}}<meta name="admin-base" content="{{.AdminBase}}">{{end}}
+  <title>{{.PageTitle}}</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+  {{if .AdminBase}}<script src="/static/admin.js" defer></script>{{end}}
+</head>
+<body class="{{if .IsAdminPage}}theme-admin{{else}}theme-store{{end}}">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{if .IsAdminPage}}{{.AdminBase}}{{else}}/{{end}}">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="2" y="2" width="16" height="16" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M6 14V6M6 10L13 6M8.8 8.4L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>КонтурКод</strong>
+          <small>{{if .IsAdminPage}}Панель управления{{else}}IT и digital-услуги{{end}}</small>
+        </span>
+      </a>
+
+      {{if .IsAdminPage}}
+      <nav class="main-nav" aria-label="Навигация панели управления">
+        <a href="{{.AdminBase}}" class="nav-link{{if eq .CurrentPath .AdminBase}} is-active{{end}}">Сводка</a>
+        <a href="{{.AdminBase}}/catalog" class="nav-link{{if eq .CurrentPath (printf "%s/catalog" .AdminBase)}} is-active{{end}}">Услуги</a>
+        <a href="{{.AdminBase}}/orders" class="nav-link{{if eq .CurrentPath (printf "%s/orders" .AdminBase)}} is-active{{end}}">Заказы</a>
+        <a href="/" class="nav-link">Витрина</a>
+        <span class="nav-user">Оператор: <strong>{{.AdminUser}}</strong></span>
+        <button type="button" class="btn btn-outline btn-sm" id="admin-logout-btn">Выйти</button>
+      </nav>
+      {{else}}
+      <nav class="main-nav" aria-label="Основная навигация">
+        <a href="/" class="nav-link{{if eq .CurrentPath "/"}} is-active{{end}}">Каталог услуг</a>
+        <a href="/#bundles" class="nav-link">Комплекты</a>
+        <a href="/#process" class="nav-link">Как работаем</a>
+        <a href="/orders/lookup" class="nav-link{{if eq .CurrentPath "/orders/lookup"}} is-active{{end}}">Статус заказа</a>
+        <a href="/cart" class="nav-link nav-cart{{if eq .CurrentPath "/cart"}} is-active{{end}}">
+          Корзина <span class="cart-badge" id="nav-cart-count">{{.CartCount}}</span>
+        </a>
+      </nav>
+      {{end}}
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+    {{template "content" .}}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>КонтурКод</strong> — сайты, Telegram-боты, интерфейсы, VPS и аудит безопасности с фиксированной ценой.</p>
+      <div class="footer-links">
+        <a href="/#catalog-grid-section">Каталог</a>
+        <a href="/#faq">Вопросы</a>
+        <a href="/orders/lookup">Статус заказа</a>
+        <a href="/cart">Корзина</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

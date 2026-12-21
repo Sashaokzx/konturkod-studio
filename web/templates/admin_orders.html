@@ -1,0 +1,100 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>Управление заказами</h1>
+    <p class="muted">Просмотр заявок клиентов, перевод по этапам работы и отмена с автоматическим возвратом слотов.</p>
+  </div>
+  <div class="page-head-actions">
+    <button type="button" id="admin-create-test-order-btn" class="btn btn-primary">+ Создать тест-заказ</button>
+  </div>
+</div>
+
+<!-- Баннер результата создания тест-заказа -->
+<section id="test-order-result" class="card test-order-banner" hidden>
+  <div class="test-order-head">
+    <div>
+      <span class="badge badge-ok">Тест-заказ создан</span>
+      <strong id="test-order-number" class="mono-value"></strong>
+    </div>
+    <button type="button" id="test-order-close" class="btn btn-outline btn-xs">Скрыть</button>
+  </div>
+  <p class="muted small-text">Обновите таблицу или сразу откройте заказ в клиентском трекере по одноразовому токену:</p>
+  <div class="token-box">
+    <div>
+      <span class="token-label">Токен отслеживания</span>
+      <strong id="test-order-token" class="mono-value"></strong>
+    </div>
+    <div class="page-head-actions">
+      <button type="button" id="test-order-copy-btn" class="btn btn-secondary btn-sm">Скопировать</button>
+      <a id="test-order-track-link" href="/orders/lookup" class="btn btn-primary btn-sm" target="_blank" rel="noopener">Открыть трекер →</a>
+      <button type="button" id="test-order-reload-btn" class="btn btn-outline btn-sm">Обновить список</button>
+    </div>
+  </div>
+</section>
+
+<section class="catalog-controls">
+  <form id="admin-orders-filter-form" class="filter-bar" action="{{.AdminBase}}/orders" method="get">
+    <select name="status" id="admin-order-status-filter" class="input select-input">
+      <option value="">Все статусы</option>
+      <option value="pending"{{if eq .StatusFilter "pending"}} selected{{end}}>Новый</option>
+      <option value="confirmed"{{if eq .StatusFilter "confirmed"}} selected{{end}}>Подтверждён</option>
+      <option value="preparing"{{if eq .StatusFilter "preparing"}} selected{{end}}>В работе</option>
+      <option value="shipped"{{if eq .StatusFilter "shipped"}} selected{{end}}>На проверке</option>
+      <option value="delivered"{{if eq .StatusFilter "delivered"}} selected{{end}}>Сдан</option>
+      <option value="cancelled"{{if eq .StatusFilter "cancelled"}} selected{{end}}>Отменён</option>
+    </select>
+    <input type="search" name="q" id="admin-order-search" class="input search-input" value="{{.SearchQuery}}" placeholder="Поиск по номеру, имени, email, городу..." maxlength="256">
+    <button type="submit" class="btn btn-secondary">Применить</button>
+  </form>
+</section>
+
+<div class="orders-workspace">
+  <section class="card table-card">
+    <div class="table-wrap">
+      <table class="data-table" id="admin-orders-table">
+        <thead>
+          <tr>
+            <th>Заказ</th>
+            <th>Клиент</th>
+            <th>Статус</th>
+            <th>Сумма</th>
+            <th>Создан</th>
+            <th>Действие</th>
+          </tr>
+        </thead>
+        <tbody id="admin-orders-tbody">
+          {{if .Orders}}
+          {{range .Orders}}
+          <tr data-order-id="{{.ID}}">
+            <td class="mono-cell">{{.OrderNumber}}</td>
+            <td>
+              <strong>{{.Customer.FullName}}</strong>
+              <div class="muted small-text">{{.Customer.City}} &bull; {{.Customer.Email}}</div>
+            </td>
+            <td><span class="{{statusBadgeClass .Status}}">{{statusLabel .Status}}</span></td>
+            <td>{{formatCents .TotalCents}}</td>
+            <td class="small-text">{{formatTime .CreatedAt}}</td>
+            <td>
+              <button type="button" class="btn btn-outline btn-xs" data-inspect-order="{{.ID}}">Открыть</button>
+            </td>
+          </tr>
+          {{end}}
+          {{else}}
+          <tr>
+            <td colspan="6" class="muted empty-cell">Заказов пока нет — нажмите «+ Создать тест-заказ» выше, чтобы проверить всю цепочку.</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside id="order-detail-drawer" class="card order-drawer" hidden>
+    <div class="editor-head">
+      <h2 id="drawer-order-number">Детали заказа</h2>
+      <button type="button" id="close-order-drawer-btn" class="btn btn-outline btn-sm">Закрыть</button>
+    </div>
+    <div id="order-drawer-body"></div>
+  </aside>
+</div>
+{{end}}

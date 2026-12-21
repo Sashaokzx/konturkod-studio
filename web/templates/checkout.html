@@ -1,0 +1,141 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>Оформление заказа</h1>
+    <p class="muted">Слоты и финальная сумма фиксируются атомарно на сервере с защитой от повторной отправки.</p>
+  </div>
+  <a href="/cart" class="btn btn-outline">Назад в корзину</a>
+</div>
+
+<section id="checkout-receipt-section" class="card receipt-card" hidden>
+  <div class="receipt-banner">
+    <span class="badge badge-ok">Заказ оформлен</span>
+    <h2>Заявка принята в работу</h2>
+    <p>Сохраните номер заказа и одноразовый токен проверки ниже — в целях безопасности токен показывается только один раз.</p>
+  </div>
+  <div class="token-box">
+    <div>
+      <span class="token-label">Номер заказа</span>
+      <strong id="receipt-order-number" class="mono-value"></strong>
+    </div>
+    <div>
+      <span class="token-label">Одноразовый токен статуса</span>
+      <strong id="receipt-lookup-token" class="mono-value"></strong>
+    </div>
+    <button type="button" id="copy-lookup-btn" class="btn btn-secondary btn-sm">Скопировать данные</button>
+  </div>
+  <div id="checkout-receipt-details" class="receipt-details"></div>
+  <div class="receipt-actions">
+    <a id="track-order-link" href="/orders/lookup" class="btn btn-primary">Отслеживать заказ</a>
+    <a href="/" class="btn btn-outline">Вернуться в каталог</a>
+  </div>
+</section>
+
+<section id="checkout-main-section">
+  {{if eq (len .Cart.Items) 0}}
+  <div class="empty-state">
+    <h2>Корзина пуста</h2>
+    <p>Сначала добавьте хотя бы одну услугу из каталога.</p>
+    <a href="/" class="btn btn-primary">Открыть каталог</a>
+  </div>
+  {{else}}
+  <div class="checkout-layout">
+    <form id="checkout-form" class="card checkout-form" novalidate>
+      <h2>Контактные данные и реквизиты проекта</h2>
+      <div class="form-grid">
+        <label class="field">
+          <span>Имя и фамилия</span>
+          <input type="text" name="full_name" class="input" required minlength="2" maxlength="100" autocomplete="name" placeholder="Алексей Смирнов">
+        </label>
+        <label class="field">
+          <span>Электронная почта</span>
+          <input type="email" name="email" class="input" required maxlength="254" autocomplete="email" placeholder="alexey@example.ru">
+        </label>
+        <label class="field">
+          <span>Телефон или Telegram</span>
+          <input type="tel" name="phone" class="input" required minlength="7" maxlength="24" autocomplete="tel" placeholder="+7 999 123-45-67">
+        </label>
+        <label class="field field-span-2">
+          <span>Сайт, компания или контакт для связи</span>
+          <input type="text" name="address_line" class="input" required minlength="4" maxlength="200" autocomplete="street-address" placeholder="https://example.ru или @telegram_handle">
+        </label>
+        <label class="field">
+          <span>Город</span>
+          <input type="text" name="city" class="input" required minlength="2" maxlength="100" autocomplete="address-level2" placeholder="Москва">
+        </label>
+        <label class="field">
+          <span>Индекс / Код региона</span>
+          <input type="text" name="postal_code" class="input" required minlength="3" maxlength="20" autocomplete="postal-code" placeholder="101000">
+        </label>
+        <label class="field field-span-2">
+          <span>Комментарий к задаче (необязательно)</span>
+          <textarea name="notes" class="input" rows="2" maxlength="500" placeholder="Опишите сроки, ссылки на референсы или пожелания..."></textarea>
+        </label>
+      </div>
+
+      <h2>Тестовое подтверждение оплаты</h2>
+      <p class="muted">Демо-режим подтверждения заказа. Не вводите реальные реквизиты банковских карт.</p>
+      <div class="form-grid">
+        <label class="field">
+          <span>Плательщик</span>
+          <input type="text" name="cardholder_name" class="input" required minlength="2" maxlength="100" placeholder="Алексей Смирнов">
+        </label>
+        <label class="field">
+          <span>Способ оплаты</span>
+          <select name="payment_method" id="checkout-payment-method" class="input">
+            <option value="card_sim">Тестовая карта (только 4 цифры)</option>
+            <option value="wallet_sim">СБП / Электронный кошелёк (тест)</option>
+          </select>
+        </label>
+        <label class="field" id="card-last4-field">
+          <span>Последние 4 цифры карты</span>
+          <input type="text" name="card_last4" id="checkout-card-last4" class="input" pattern="[0-9]{4}" maxlength="4" value="4242" placeholder="4242">
+        </label>
+        <label class="field">
+          <span>Референс платежа (необязательно)</span>
+          <input type="text" name="payment_token" class="input" maxlength="64" placeholder="sim_tok_demo">
+        </label>
+      </div>
+
+      <div id="checkout-error-box" class="form-error" role="alert" hidden></div>
+
+      <button type="submit" id="checkout-submit-btn" class="btn btn-primary btn-block" {{if not .Cart.CheckoutReady}}disabled{{end}}>
+        Оформить заказ ({{formatCents .Cart.TotalCents}})
+      </button>
+    </form>
+
+    <aside class="card summary-card">
+      <h2>Состав заказа</h2>
+      <ul class="checkout-items">
+        {{range .Cart.Items}}
+        <li class="checkout-item{{if not .Available}} is-unavailable{{end}}">
+          <div>
+            <strong>{{.Name}}</strong>
+            <small class="muted">{{.Quantity}} &times; {{formatCents .UnitPriceCents}}</small>
+          </div>
+          <span>{{formatCents .LineTotalCents}}</span>
+        </li>
+        {{end}}
+      </ul>
+      <dl class="summary-rows">
+        <div class="summary-row">
+          <dt>Сумма услуг</dt>
+          <dd>{{formatCents .Cart.SubtotalCents}}</dd>
+        </div>
+        <div class="summary-row">
+          <dt>Стартовый онбординг</dt>
+          <dd>{{if eq .Cart.ShippingCents 0}}Бесплатно{{else}}{{formatCents .Cart.ShippingCents}}{{end}}</dd>
+        </div>
+        <div class="summary-row summary-total">
+          <dt>Итого</dt>
+          <dd>{{formatCents .Cart.TotalCents}}</dd>
+        </div>
+      </dl>
+      {{if not .Cart.CheckoutReady}}
+      <p class="alert-inline">Доступность слотов изменилась. Пожалуйста, <a href="/cart">проверьте корзину</a>.</p>
+      {{end}}
+    </aside>
+  </div>
+  {{end}}
+</section>
+{{end}}

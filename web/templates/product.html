@@ -1,0 +1,350 @@
+{{define "content"}}
+{{if .NotFound}}
+<section class="empty-state">
+  <h1>Услуга не найдена</h1>
+  <p>Этот пакет услуг сейчас недоступен или перемещён в архив.</p>
+  <a href="/" class="btn btn-primary">Вернуться в каталог</a>
+</section>
+{{else if .Product}}
+{{$p := .Product}}
+{{$catCode := categoryCode $p.Category}}
+<nav class="breadcrumb" aria-label="Навигация">
+  <a href="/">Каталог услуг</a>
+  <span aria-hidden="true">/</span>
+  <a href="/?category={{$p.Category}}">{{categoryLabel $p.Category}}</a>
+  <span aria-hidden="true">/</span>
+  <span>{{$p.Name}}</span>
+</nav>
+
+<!-- Верхняя карточка покупки + параметры -->
+<section class="product-detail">
+  <div class="detail-main card">
+    <div class="detail-cover-wrap">
+      <img
+        class="detail-cover-img"
+        src="/static/cards/{{$p.Slug}}.jpg"
+        alt="{{$p.Name}}"
+        width="960"
+        height="540">
+    </div>
+    <div class="card-top">
+      <span class="category-tag">{{categoryLabel $p.Category}}</span>
+      <span class="{{stockBadgeClass $p}}">{{$p.StockBadge}} (слотов: {{$p.StockQty}})</span>
+    </div>
+    <h1>{{$p.Name}}</h1>
+    <p class="card-sku">Код услуги: {{$p.SKU}}</p>
+    <p class="detail-price">{{formatCents $p.PriceCents}}</p>
+    <p class="detail-desc">{{$p.Description}}</p>
+
+    <div class="detail-purchase">
+      <label class="qty-field" for="product-detail-qty">
+        <span>Количество пакетов</span>
+        <input
+          type="number"
+          id="product-detail-qty"
+          class="input qty-input"
+          min="1"
+          max="{{if gt $p.StockQty 99}}99{{else if gt $p.StockQty 0}}{{$p.StockQty}}{{else}}1{{end}}"
+          value="1"
+          {{if le $p.StockQty 0}}disabled{{end}}>
+      </label>
+      <button
+        type="button"
+        id="product-detail-add"
+        class="btn btn-primary"
+        data-product-id="{{$p.ID}}"
+        data-product-name="{{$p.Name}}"
+        {{if le $p.StockQty 0}}disabled{{end}}>
+        {{if le $p.StockQty 0}}Запись закрыта{{else}}Добавить в корзину{{end}}
+      </button>
+      <a href="/cart" class="btn btn-outline">Перейти в корзину</a>
+    </div>
+  </div>
+
+  <aside class="detail-specs card">
+    <h2>Параметры пакета</h2>
+    {{if $p.Specs}}
+    <dl class="specs-list">
+      {{range sortedSpecKeys $p.Specs}}
+      <div class="spec-row">
+        <dt>{{.}}</dt>
+        <dd>{{index $p.Specs .}}</dd>
+      </div>
+      {{end}}
+    </dl>
+    {{else}}
+    <p class="muted">Стандартный регламент выполнения студии КонтурКод.</p>
+    {{end}}
+    <div class="shipping-callout">
+      <strong>Запуск и сопровождение</strong>
+      <p>При заказе от 5 000 ₽ вводный брифинг и стартовая настройка включены бесплатно; для меньших заказов — фиксированный сбор 650 ₽.</p>
+    </div>
+  </aside>
+</section>
+
+<!-- Интерактивный стенд: что примерно вы получите -->
+<section class="content-section detail-demo-section">
+  <div class="section-head">
+    <div>
+      <h2>Пример того, что вы получите</h2>
+      <p class="muted">Интерактивный макет демонстрирует структуру, интерфейс и поведение итогового результата по этому направлению.</p>
+    </div>
+  </div>
+
+  {{if eq $catCode "web"}}
+  <div class="card demo-stage" id="web-demo-stage">
+    <div class="demo-toolbar">
+      <div class="demo-toolbar-left">
+        <strong>Интерактивный макет сайта</strong>
+        <span class="muted small-text">Переключите ширину экрана, чтобы проверить адаптивность</span>
+      </div>
+      <div class="demo-switch">
+        <button type="button" class="btn btn-secondary btn-xs is-active" data-preview-viewport="desktop">Десктоп</button>
+        <button type="button" class="btn btn-outline btn-xs" data-preview-viewport="mobile">Телефон (375px)</button>
+      </div>
+    </div>
+    <div class="browser-frame" id="web-preview-frame" data-viewport="desktop">
+      <div class="browser-chrome">
+        <span class="mini-dots"><i></i><i></i><i></i></span>
+        <span class="browser-url">https://vash-proekt.ru/{{$p.Slug}}</span>
+        <span class="badge badge-ok">LCP 0.9s</span>
+      </div>
+      <div class="browser-canvas">
+        <div class="demo-site-nav">
+          <strong>Ваш бренд</strong>
+          <div class="demo-site-links"><span>Услуги</span><span>Кейсы</span><span>Контакты</span></div>
+        </div>
+        <div class="demo-site-hero">
+          <div class="demo-site-copy">
+            <h3>Понятное предложение на первом экране</h3>
+            <p class="muted">Чистая типографика, быстрая загрузка без лишних скриптов, рабочая форма и метрика.</p>
+            <button type="button" class="btn btn-primary btn-xs" id="web-demo-ping-btn">Проверить отклик формы</button>
+            <span id="web-demo-ping-out" class="demo-ping-out"></span>
+          </div>
+          <div class="demo-site-metrics">
+            <div class="demo-metric-box"><small>Скорость</small><strong>98 / 100</strong></div>
+            <div class="demo-metric-box"><small>Адаптив</small><strong>360–1440px</strong></div>
+            <div class="demo-metric-box"><small>SEO &amp; OG</small><strong>Настроено</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {{else if eq $catCode "bot"}}
+  <div class="card demo-stage" id="bot-demo-stage">
+    <div class="demo-toolbar">
+      <div class="demo-toolbar-left">
+        <strong>Интерактивный Telegram-бот (живой макет)</strong>
+        <span class="muted small-text">Нажимайте inline-кнопки под сообщениями или напишите свой вопрос прямо в чат</span>
+      </div>
+      <div class="demo-switch">
+        <span class="badge badge-ok">Telegram Bot API</span>
+        <button type="button" class="btn btn-outline btn-xs" data-bot-cmd="reset">Сбросить чат</button>
+      </div>
+    </div>
+
+    <div class="tg-layout">
+      <div class="tg-client">
+        <div class="tg-header">
+          <div class="tg-avatar" aria-hidden="true">KK</div>
+          <div class="tg-peer">
+            <div class="tg-peer-name">
+              <strong>КонтурКод Бот</strong>
+              <svg class="tg-verified" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <span class="tg-peer-sub">@kontur_orders_bot · бот</span>
+          </div>
+          <span class="tg-header-status">онлайн</span>
+        </div>
+
+        <div class="tg-chat-body" id="bot-sim-log">
+          <div class="tg-day-pill">Сегодня</div>
+          <div class="tg-msg-group tg-in">
+            <div class="tg-bubble">
+              <div class="tg-bubble-text">Привет! Я демо-версия бота для вашего бизнеса. Могу показать прайс, ответить на вопрос по базе знаний или оформить заявку менеджеру.</div>
+              <span class="tg-time">12:00</span>
+            </div>
+            <div class="tg-inline-kb">
+              <button type="button" class="tg-kb-btn" data-bot-cmd="price">Прайс и сроки</button>
+              <button type="button" class="tg-kb-btn" data-bot-cmd="book">Оставить заявку</button>
+              <button type="button" class="tg-kb-btn" data-bot-cmd="ai">Спросить ИИ по базе</button>
+              <button type="button" class="tg-kb-btn" data-bot-cmd="slots">Свободные слоты</button>
+            </div>
+          </div>
+        </div>
+
+        <form class="tg-composer" id="bot-sim-form" novalidate>
+          <input type="text" id="bot-sim-input" class="tg-input" maxlength="160" placeholder="Написать сообщение боту (например: сколько стоит?)...">
+          <button type="submit" class="tg-send-btn" aria-label="Отправить">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </form>
+      </div>
+
+      <aside class="tg-side-info">
+        <div class="tg-manager-card" id="tg-manager-preview">
+          <div class="tg-manager-head">
+            <span class="badge badge-info">Чат менеджера</span>
+            <span class="muted small-text">Уведомления в реальном времени</span>
+          </div>
+          <p class="muted small-text" id="tg-manager-text">Нажмите «Оставить заявку» в боте слева — здесь сразу появится структурированная карточка нового лида, как в вашем рабочем Telegram-чате.</p>
+        </div>
+        <div class="tg-feature-list">
+          <strong>Что работает в реальном боте:</strong>
+          <ul class="check-list">
+            <li>Inline-клавиатуры и пошаговые анкеты без лишних сообщений</li>
+            <li>Мгновенная пересылка заявок в вашу группу или CRM</li>
+            <li>Антиспам-фильтр и лимит частоты запросов</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  {{else if eq $catCode "ui"}}
+  <div class="card demo-stage" id="ui-demo-stage">
+    <div class="demo-toolbar">
+      <div class="demo-toolbar-left">
+        <strong>Стенд компонентов и токенов дизайн-системы</strong>
+        <span class="muted small-text">Переключите палитру, чтобы увидеть единую работу всех состояний</span>
+      </div>
+      <div class="demo-switch">
+        <button type="button" class="btn btn-secondary btn-xs is-active" data-ui-theme="paper">Бумага</button>
+        <button type="button" class="btn btn-outline btn-xs" data-ui-theme="clean">Белый</button>
+        <button type="button" class="btn btn-outline btn-xs" data-ui-theme="graphite">Графит</button>
+      </div>
+    </div>
+    <div class="ui-playground" id="ui-playground" data-theme="paper">
+      <div class="ui-sample-col">
+        <span class="ui-sample-label">Типографика и контраст</span>
+        <div class="ui-sample-heading">Заголовок экрана · 28px Bold</div>
+        <p class="ui-sample-text">Основной текст 16px с читаемой длиной строки и предсказуемыми отступами на десктопе и смартфоне.</p>
+      </div>
+      <div class="ui-sample-col">
+        <span class="ui-sample-label">Компоненты и состояния</span>
+        <div class="ui-sample-row">
+          <span class="ui-demo-btn primary">Главное действие</span>
+          <span class="ui-demo-btn secondary">Вторичное</span>
+          <span class="ui-demo-pill">Статус OK</span>
+        </div>
+        <div class="ui-sample-input">Поле ввода · чёткий фокус и валидация</div>
+      </div>
+    </div>
+  </div>
+
+  {{else}}
+  <div class="card demo-stage" id="sec-demo-stage">
+    <div class="demo-toolbar">
+      <div class="demo-toolbar-left">
+        <strong>Интерактивный чекер защиты и сервера</strong>
+        <span class="muted small-text">Нажмите кнопку, чтобы увидеть пример отчёта проверки после настройки</span>
+      </div>
+      <button type="button" class="btn btn-primary btn-xs" id="run-sec-demo-btn">Запустить тестовую проверку</button>
+    </div>
+    <div class="sec-console" id="sec-demo-console">
+      <div class="sec-line"><span class="sec-tag">READY</span> Нажмите «Запустить тестовую проверку», чтобы прогнать контрольный список защиты.</div>
+    </div>
+  </div>
+  {{end}}
+</section>
+
+<!-- Что входит + этапы выполнения -->
+<section class="content-section detail-two-col">
+  <div class="card">
+    <h2>Что входит в пакет</h2>
+    <ul class="check-list">
+      {{if eq $catCode "web"}}
+      <li>Адаптивная вёрстка под десктоп, планшеты и смартфоны (360px–1440px)</li>
+      <li>Проверка скорости загрузки, мета-тегов и отсутствия ошибок в консоли</li>
+      <li>Чистый исходный код без привязки к закрытым конструкторам</li>
+      <li>Один раунд правок по итогам вашей приёмки и инструкция по запуску</li>
+      {{else if eq $catCode "bot"}}
+      <li>Полный сценарий диалога, кнопочное меню и валидация пользовательского ввода</li>
+      <li>Уведомления о заявках в ваш Telegram-чат и защита от повторных/спам-отправок</li>
+      <li>Исходный код + файл конфигурации без зашитых токенов</li>
+      <li>Инструкция по запуску на сервере и обновлению текстов/прайса</li>
+      {{else if eq $catCode "ui"}}
+      <li>Проработанная композиция ключевых экранов в десктопной и мобильной версиях</li>
+      <li>Набор дизайн-токенов (цвета, шрифтовая шкала, отступы, радиусы)</li>
+      <li>Состояния элементов: обычный, hover, focus, disabled, ошибка и пустое состояние</li>
+      <li>Готовый CSS-файл токенов и пояснения для разработчика</li>
+      {{else}}
+      <li>Настройка HTTPS (Let’s Encrypt), фаервола, заголовков безопасности и автобэкапов</li>
+      <li>Проверка авторизации, CSRF, XSS, прав доступа и серверной валидации</li>
+      <li>Подробный отчёт по найденным проблемам с приоритетами исправления</li>
+      <li>Воспроизводимые автотесты и памятка по обслуживанию сервера</li>
+      {{end}}
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Этапы выполнения</h2>
+    <ol class="deliver-steps">
+      <li><strong>Фиксация задачи:</strong> проверяем вводные из комментария к заказу и подтверждаем детали.</li>
+      <li><strong>Сборка и превью:</strong> готовим рабочую версию и открываем вам доступ на тестовом адресе.</li>
+      <li><strong>Проверка и правки:</strong> тестируем сценарий вместе с вами и вносим согласованные корректировки.</li>
+      <li><strong>Сдача под ключ:</strong> передаём исходный код, конфигурации, отчёт и переводим заказ в статус «Сдан».</li>
+    </ol>
+  </div>
+</section>
+
+<!-- Короткий FAQ по услуге -->
+<section class="content-section">
+  <h2>Вопросы по этой услуге</h2>
+  <div class="faq-list">
+    <details class="card faq-item" open>
+      <summary>Что нужно от меня после оформления заказа?</summary>
+      <p>Достаточно указать контакт для связи и коротко описать цель в комментарии. После подтверждения заказа мы вышлем короткий чек-лист вводных (доступы, тексты или ссылки на примеры).</p>
+    </details>
+    <details class="card faq-item">
+      <summary>Можно ли докупить к этому пакету настройку сервера или дизайн?</summary>
+      <p>Да, просто добавьте нужные услуги из блока ниже в ту же корзину — общая стоимость и бесплатный онбординг от 5 000 ₽ пересчитаются автоматически.</p>
+    </details>
+  </div>
+</section>
+
+<!-- Сопутствующие услуги -->
+{{if .RelatedProducts}}
+<section class="content-section">
+  <div class="section-head">
+    <div>
+      <h2>Часто заказывают вместе</h2>
+      <p class="muted">Дополните пакет смежными услугами, чтобы закрыть запуск целиком.</p>
+    </div>
+  </div>
+  <div class="product-grid related-grid">
+    {{range .RelatedProducts}}
+    <article class="product-card related-card">
+      <a class="card-media card-media-sm" href="/products/{{.Slug}}" aria-label="{{.Name}}">
+        <img class="card-cover-img" src="/static/cards/{{.Slug}}.jpg" alt="{{.Name}}" loading="lazy" width="480" height="270">
+      </a>
+      <div class="card-body">
+        <div class="card-top">
+          <span class="category-tag">{{categoryLabel .Category}}</span>
+          <span class="{{stockBadgeClass .}}">{{.StockBadge}}</span>
+        </div>
+        <h3 class="card-title"><a href="/products/{{.Slug}}">{{.Name}}</a></h3>
+        <p class="card-desc">{{.Description}}</p>
+        <div class="card-footer">
+          <span class="price">{{formatCents .PriceCents}}</span>
+          <div class="card-actions">
+            <a href="/products/{{.Slug}}" class="btn btn-outline btn-sm">Открыть</a>
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              data-add-to-cart="{{.ID}}"
+              data-product-name="{{.Name}}"
+              {{if le .StockQty 0}}disabled{{end}}>
+              В корзину
+            </button>
+          </div>
+        </div>
+      </div>
+    </article>
+    {{end}}
+  </div>
+</section>
+{{end}}
+{{end}}
+{{end}}

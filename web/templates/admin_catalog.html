@@ -1,0 +1,115 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>Управление каталогом услуг</h1>
+    <p class="muted">Добавляйте новые пакеты услуг, обновляйте цены и количество слотов или отправляйте позиции в архив.</p>
+  </div>
+  <button type="button" id="open-create-product-btn" class="btn btn-primary">+ Новая услуга</button>
+</div>
+
+<section id="product-editor-panel" class="card editor-panel" hidden>
+  <div class="editor-head">
+    <h2 id="product-editor-title">Новая услуга</h2>
+    <button type="button" id="close-product-editor-btn" class="btn btn-outline btn-sm">Закрыть</button>
+  </div>
+
+  <form id="admin-product-form" novalidate>
+    <input type="hidden" id="prod-edit-id" value="">
+    <div class="form-grid">
+      <label class="field">
+        <span>Код услуги (SKU)</span>
+        <input type="text" id="prod-sku" class="input" required maxlength="32" placeholder="KK-WEB-005">
+      </label>
+      <label class="field">
+        <span>URL-адрес (slug)</span>
+        <input type="text" id="prod-slug" class="input" required maxlength="120" placeholder="korporativnyy-sayt">
+      </label>
+      <label class="field field-span-2">
+        <span>Название услуги</span>
+        <input type="text" id="prod-name" class="input" required minlength="2" maxlength="120" placeholder="Корпоративный сайт на Go">
+      </label>
+      <label class="field">
+        <span>Направление</span>
+        <select id="prod-category" class="input" required>
+          {{range .Categories}}
+          <option value="{{.}}">{{categoryLabel .}}</option>
+          {{end}}
+        </select>
+      </label>
+      <label class="field">
+        <span>Цена (в рублях ₽)</span>
+        <input type="number" id="prod-price-cents" class="input" required min="1" max="100000000" placeholder="9500">
+      </label>
+      <label class="field">
+        <span>Свободных слотов</span>
+        <input type="number" id="prod-stock-qty" class="input" required min="0" max="1000000" placeholder="10">
+      </label>
+      <label class="field checkbox-field">
+        <input type="checkbox" id="prod-active" checked>
+        <span>Показывать на витрине</span>
+      </label>
+      <label class="field field-span-2">
+        <span>Описание услуги</span>
+        <textarea id="prod-description" class="input" rows="3" required maxlength="2000" placeholder="Что входит в пакет, сроки и итоговый результат для клиента."></textarea>
+      </label>
+    </div>
+
+    <div id="product-form-error" class="form-error" role="alert" hidden></div>
+
+    <div class="editor-actions">
+      <button type="submit" id="product-form-submit" class="btn btn-primary">Сохранить услугу</button>
+      <button type="button" id="cancel-product-editor-btn" class="btn btn-outline">Отмена</button>
+    </div>
+  </form>
+</section>
+
+<section class="card table-card">
+  <div class="table-wrap">
+    <table class="data-table" id="admin-products-table">
+      <thead>
+        <tr>
+          <th>Код</th>
+          <th>Услуга</th>
+          <th>Направление</th>
+          <th>Цена</th>
+          <th>Слоты</th>
+          <th>Статус</th>
+          <th>Действия</th>
+        </tr>
+      </thead>
+      <tbody id="admin-products-tbody">
+        {{range .Products}}
+        <tr data-product-id="{{.ID}}">
+          <td class="mono-cell">{{.SKU}}</td>
+          <td>
+            <strong>{{.Name}}</strong>
+            <div class="muted small-text">{{.Slug}}</div>
+          </td>
+          <td>{{categoryLabel .Category}}</td>
+          <td>{{formatCents .PriceCents}}</td>
+          <td>{{.StockQty}}</td>
+          <td>
+            {{if .Archived}}
+            <span class="badge badge-danger">Архив</span>
+            {{else if .Active}}
+            <span class="badge badge-ok">Активна</span>
+            {{else}}
+            <span class="badge badge-warn">Скрыта</span>
+            {{end}}
+          </td>
+          <td class="actions-cell">
+            <button type="button" class="btn btn-outline btn-xs" data-edit-product="{{.ID}}">Изменить</button>
+            {{if not .Archived}}
+            <button type="button" class="btn btn-outline btn-xs" data-toggle-active="{{.ID}}" data-active="{{.Active}}">
+              {{if .Active}}Скрыть{{else}}Включить{{end}}
+            </button>
+            <button type="button" class="btn btn-danger-outline btn-xs" data-delete-product="{{.ID}}" data-product-name="{{.Name}}">Удалить</button>
+            {{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}

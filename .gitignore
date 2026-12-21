@@ -1,0 +1,21 @@
+# Runtime data & local state
+data/
+*.db
+*.sqlite
+
+# Build artifacts & binaries
+bin/
+*.exe
+*.out
+*.test
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

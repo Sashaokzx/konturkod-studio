@@ -1,0 +1,94 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>Корзина услуг</h1>
+    <p class="muted">Итоговая стоимость и наличие свободных слотов пересчитываются непосредственно на сервере.</p>
+  </div>
+  <div class="page-head-actions">
+    <a href="/" class="btn btn-outline">Вернуться к каталогу</a>
+    <button type="button" id="cart-clear-btn" class="btn btn-danger-outline"{{if eq (len .Cart.Items) 0}} hidden{{end}}>Очистить корзину</button>
+  </div>
+</div>
+
+<section id="cart-container">
+  {{if eq (len .Cart.Items) 0}}
+  <div class="empty-state" id="cart-empty-state">
+    <h2>Корзина пока пуста</h2>
+    <p>Выберите нужные IT и digital-услуги из каталога, чтобы рассчитать бюджет и сроки.</p>
+    <a href="/" class="btn btn-primary">Открыть каталог</a>
+  </div>
+  {{else}}
+  <div class="cart-layout">
+    <div class="card cart-items-card">
+      <div class="shipping-meter" id="shipping-meter">
+        {{if eq .Cart.FreeShippingRemainingCents 0}}
+        <p class="shipping-meter-text">Вводный разбор и настройка запуска включены <strong>бесплатно</strong>.</p>
+        {{else}}
+        <p class="shipping-meter-text">Добавьте услуг ещё на <strong>{{formatCents .Cart.FreeShippingRemainingCents}}</strong>, чтобы обнулить сбор за старт (650 ₽).</p>
+        {{end}}
+        <progress class="shipping-progress" max="{{.FreeShippingThreshold}}" value="{{if gt .Cart.SubtotalCents .FreeShippingThreshold}}{{.FreeShippingThreshold}}{{else}}{{.Cart.SubtotalCents}}{{end}}"></progress>
+      </div>
+
+      <div class="cart-list" id="cart-line-list">
+        {{range .Cart.Items}}
+        <div class="cart-line{{if not .Available}} is-unavailable{{end}}" data-product-id="{{.ProductID}}">
+          <div class="cart-line-info">
+            <div class="cart-line-title">
+              {{if .Slug}}
+              <a href="/products/{{.Slug}}">{{.Name}}</a>
+              {{else}}
+              <span>{{.Name}}</span>
+              {{end}}
+              {{if .SKU}}<span class="card-sku">{{.SKU}}</span>{{end}}
+            </div>
+            <p class="muted">{{formatCents .UnitPriceCents}} за пакет</p>
+            {{if not .Available}}
+            <p class="alert-inline">
+              {{if eq .UnavailableReason "insufficient_stock"}}
+              Доступно только {{.AvailableStock}} слот(ов). Уменьшите количество или удалите позицию.
+              {{else}}
+              Эта услуга временно недоступна. Удалите её, чтобы продолжить оформление.
+              {{end}}
+            </p>
+            {{end}}
+          </div>
+          <div class="cart-line-controls">
+            <div class="qty-stepper">
+              <button type="button" class="btn btn-outline btn-xs" data-cart-dec="{{.ProductID}}" data-qty="{{.Quantity}}" aria-label="Уменьшить количество">-</button>
+              <input type="number" class="input qty-mini" min="0" max="99" value="{{.Quantity}}" data-cart-qty="{{.ProductID}}" aria-label="Количество для {{.Name}}">
+              <button type="button" class="btn btn-outline btn-xs" data-cart-inc="{{.ProductID}}" data-qty="{{.Quantity}}" aria-label="Увеличить количество">+</button>
+            </div>
+            <span class="cart-line-total">{{formatCents .LineTotalCents}}</span>
+            <button type="button" class="btn btn-danger-outline btn-xs" data-cart-remove="{{.ProductID}}">Удалить</button>
+          </div>
+        </div>
+        {{end}}
+      </div>
+    </div>
+
+    <aside class="card summary-card" id="cart-summary-card">
+      <h2>Итого по заказу</h2>
+      <dl class="summary-rows">
+        <div class="summary-row">
+          <dt>Услуги (<span id="summary-item-count">{{.Cart.ItemCount}}</span>)</dt>
+          <dd id="summary-subtotal">{{formatCents .Cart.SubtotalCents}}</dd>
+        </div>
+        <div class="summary-row">
+          <dt>Стартовый онбординг</dt>
+          <dd id="summary-shipping">{{if eq .Cart.ShippingCents 0}}Бесплатно{{else}}{{formatCents .Cart.ShippingCents}}{{end}}</dd>
+        </div>
+        <div class="summary-row summary-total">
+          <dt>К оплате</dt>
+          <dd id="summary-total">{{formatCents .Cart.TotalCents}}</dd>
+        </div>
+      </dl>
+      {{if .Cart.CheckoutReady}}
+      <a href="/checkout" id="proceed-checkout-btn" class="btn btn-primary btn-block">Перейти к оформлению</a>
+      {{else}}
+      <button type="button" id="proceed-checkout-btn" class="btn btn-primary btn-block" disabled>Проверьте доступность слотов</button>
+      {{end}}
+    </aside>
+  </div>
+  {{end}}
+</section>
+{{end}}

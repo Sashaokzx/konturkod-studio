@@ -1,0 +1,478 @@
+{{define "content"}}
+<!-- 1. Открытие: чёткое предложение за 3 секунды -->
+<section class="hero-opening">
+  <div class="hero-copy">
+    <h1>IT-услуги с фиксированной ценой в корзине</h1>
+    <p class="hero-subtitle">Собирайте нужные задачи как конструктор — сайты, Telegram-боты, дизайн интерфейсов, настройку серверов и аудит безопасности. Стоимость, состав работ и пример результата видны сразу до заявки.</p>
+    <div class="hero-actions">
+      <a href="#catalog-grid-section" class="btn btn-primary">Выбрать услуги</a>
+      <a href="#bundles" class="btn btn-outline">Готовые комплекты</a>
+      <a href="/orders/lookup" class="btn btn-outline">Статус заказа</a>
+    </div>
+  </div>
+  <div class="hero-facts" aria-label="Ключевые условия">
+    <div class="fact-item">
+      <span class="fact-label">Стартовый разбор и настройка</span>
+      <strong class="fact-value">Бесплатно от 5 000 ₽</strong>
+    </div>
+    <div class="fact-item">
+      <span class="fact-label">Передача результата</span>
+      <strong class="fact-value">Весь исходный код и доступы ваши</strong>
+    </div>
+    <div class="fact-item">
+      <span class="fact-label">Контроль хода работ</span>
+      <strong class="fact-value">Приватный трекер по номеру и токену</strong>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Фильтры и визуальные карточки услуг -->
+<section class="catalog-section" id="catalog-section">
+  <div class="section-head">
+    <div>
+      <h2>Каталог пакетов услуг</h2>
+      <p class="muted">Кликните на любую карточку, чтобы открыть интерактивный пример результата и точный состав работ.</p>
+    </div>
+  </div>
+
+  <div class="catalog-controls" aria-label="Фильтры каталога">
+    <div class="category-pills" id="category-pills">
+      <a href="/" class="pill{{if eq .ActiveCategory ""}} is-active{{end}}" data-category="">Все услуги</a>
+      {{range .Categories}}
+      <a href="/?category={{.}}{{if $.SearchQuery}}&amp;q={{$.SearchQuery}}{{end}}{{if $.SortMode}}&amp;sort={{$.SortMode}}{{end}}" class="pill{{if eq $.ActiveCategory .}} is-active{{end}}" data-category="{{.}}">{{categoryLabel .}}</a>
+      {{end}}
+    </div>
+
+    <form class="filter-bar" id="catalog-filter-form" action="/" method="get">
+      <input type="hidden" name="category" id="filter-category" value="{{.ActiveCategory}}">
+      <label class="sr-only" for="filter-search">Поиск по услугам</label>
+      <input class="input search-input" type="search" id="filter-search" name="q" value="{{.SearchQuery}}" placeholder="Поиск: лендинг, бот, дизайн, VPS, аудит..." maxlength="256">
+
+      <label class="sr-only" for="filter-sort">Сортировка</label>
+      <select class="input select-input" id="filter-sort" name="sort">
+        <option value="featured"{{if eq .SortMode "featured"}} selected{{end}}>Сначала популярные</option>
+        <option value="price_asc"{{if eq .SortMode "price_asc"}} selected{{end}}>Сначала дешевле</option>
+        <option value="price_desc"{{if eq .SortMode "price_desc"}} selected{{end}}>Сначала дороже</option>
+        <option value="name_asc"{{if eq .SortMode "name_asc"}} selected{{end}}>По названию (А–Я)</option>
+      </select>
+      <button type="submit" class="btn btn-secondary">Показать</button>
+    </form>
+  </div>
+
+  <div id="catalog-grid-section" aria-live="polite">
+    {{if .Products}}
+    <div class="product-grid" id="catalog-grid">
+      {{range .Products}}
+      {{$item := .}}
+      {{$catCode := categoryCode .Category}}
+      <article class="product-card" data-product-id="{{.ID}}">
+        <a class="card-media" href="/products/{{.Slug}}" aria-label="Открыть {{.Name}}">
+          <img
+            class="card-cover-img"
+            src="/static/cards/{{.Slug}}.jpg"
+            alt="{{.Name}}"
+            loading="lazy"
+            width="640"
+            height="360">
+          <span class="card-media-sku">{{.SKU}}</span>
+          <span class="preview-open-hint">Открыть превью →</span>
+        </a>
+
+        <div class="card-body">
+          <div class="card-top">
+            <span class="category-tag">{{categoryLabel .Category}}</span>
+            <span class="{{stockBadgeClass .}}">{{.StockBadge}}</span>
+          </div>
+
+          <h3 class="card-title">
+            <a href="/products/{{.Slug}}">{{.Name}}</a>
+          </h3>
+
+          <p class="card-desc">{{.Description}}</p>
+
+          {{if .Specs}}
+          <dl class="card-specs">
+            {{range sortedSpecKeys .Specs}}
+            <div class="card-spec-item">
+              <dt>{{.}}</dt>
+              <dd>{{index $item.Specs .}}</dd>
+            </div>
+            {{end}}
+          </dl>
+          {{end}}
+
+          <div class="card-footer">
+            <div class="price-block">
+              <span class="price">{{formatCents .PriceCents}}</span>
+              <span class="slots-note">Свободно слотов: {{.StockQty}}</span>
+            </div>
+            <div class="card-actions">
+              <a href="/products/{{.Slug}}" class="btn btn-outline btn-sm">Что внутри</a>
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                data-add-to-cart="{{.ID}}"
+                data-product-name="{{.Name}}"
+                {{if le .StockQty 0}}disabled{{end}}>
+                {{if le .StockQty 0}}Нет слотов{{else}}В корзину{{end}}
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+      {{end}}
+    </div>
+    {{else}}
+    <div class="empty-state" id="catalog-empty">
+      <h2>По вашему фильтру услуг не найдено</h2>
+      <p>Попробуйте сбросить поисковый запрос или открыть все направления студии.</p>
+      <a href="/" class="btn btn-secondary">Сбросить фильтры</a>
+    </div>
+    {{end}}
+  </div>
+</section>
+
+<!-- 3. Интерактивный конструктор готовых комплектов -->
+<section class="content-section" id="bundles">
+  <div class="section-head">
+    <div>
+      <h2>Готовые комплекты под типовые задачи</h2>
+      <p class="muted">Добавляйте связку услуг в корзину за один клик — при заказе от 5 000 ₽ стартовый онбординг идёт бесплатно.</p>
+    </div>
+  </div>
+
+  <div class="bundle-grid">
+    <article class="card bundle-card">
+      <div class="bundle-head">
+        <h3>Запуск нового продукта</h3>
+        <span class="badge badge-ok">Онбординг 0 ₽</span>
+      </div>
+      <p class="muted">Всё, чтобы выйти в сеть с чистым сайтом, аналитикой и защищённым сервером.</p>
+      <ul class="bundle-list">
+        <li>Лендинг под запуск продукта — <strong>14 900 ₽</strong></li>
+        <li>Аналитика и базовая SEO-настройка — <strong>2 100 ₽</strong></li>
+        <li>Развёртывание на VPS, HTTPS и бэкапы — <strong>2 650 ₽</strong></li>
+      </ul>
+      <div class="bundle-footer">
+        <div>
+          <span class="bundle-total">19 650 ₽</span>
+          <small class="muted">Срок: 5–7 дней</small>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" data-add-bundle="prod_seed_00000009,prod_seed_00000002,prod_seed_00000008" data-bundle-name="Запуск нового продукта">
+          Добавить комплект
+        </button>
+      </div>
+    </article>
+
+    <article class="card bundle-card">
+      <div class="bundle-head">
+        <h3>Автоматизация в Telegram</h3>
+        <span class="badge badge-ok">Онбординг 0 ₽</span>
+      </div>
+      <p class="muted">Приём заявок 24/7, ответы ИИ по вашему прайсу и автоматический сбор данных.</p>
+      <ul class="bundle-list">
+        <li>Telegram-бот для заявок и записи — <strong>6 800 ₽</strong></li>
+        <li>ИИ-ассистент по вашей базе знаний — <strong>11 500 ₽</strong></li>
+        <li>Развёртывание на VPS, HTTPS и бэкапы — <strong>2 650 ₽</strong></li>
+      </ul>
+      <div class="bundle-footer">
+        <div>
+          <span class="bundle-total">20 950 ₽</span>
+          <small class="muted">Срок: 5–6 дней</small>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" data-add-bundle="prod_seed_00000004,prod_seed_00000010,prod_seed_00000008" data-bundle-name="Автоматизация в Telegram">
+          Добавить комплект
+        </button>
+      </div>
+    </article>
+
+    <article class="card bundle-card">
+      <div class="bundle-head">
+        <h3>Ускорение и защита сайта</h3>
+        <span class="badge badge-ok">Онбординг 0 ₽</span>
+      </div>
+      <p class="muted">Для действующих сайтов, которые тормозят на телефонах или требуют проверки безопасности.</p>
+      <ul class="bundle-list">
+        <li>Экспресс-аудит скорости и UX — <strong>1 950 ₽</strong></li>
+        <li>Адаптивная вёрстка и правки — <strong>1 800 ₽</strong></li>
+        <li>Red-Team аудит безопасности сайта — <strong>16 500 ₽</strong></li>
+      </ul>
+      <div class="bundle-footer">
+        <div>
+          <span class="bundle-total">20 250 ₽</span>
+          <small class="muted">Срок: 4–5 дней</small>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" data-add-bundle="prod_seed_00000001,prod_seed_00000003,prod_seed_00000012" data-bundle-name="Ускорение и защита сайта">
+          Добавить комплект
+        </button>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- 4. Интерактивная витрина результатов прямо на главной -->
+<section class="content-section" id="showcase">
+  <div class="section-head">
+    <div>
+      <h2>Как выглядят результаты на практике</h2>
+      <p class="muted">Переключайте направления, чтобы посмотреть формат артефактов, которые передаются клиенту после сдачи.</p>
+    </div>
+    <div class="showcase-tabs" role="tablist" id="home-showcase-tabs">
+      <button type="button" class="pill is-active" data-showcase-tab="web" role="tab" aria-selected="true">Сайт и скорость</button>
+      <button type="button" class="pill" data-showcase-tab="bot" role="tab" aria-selected="false">Telegram-бот</button>
+      <button type="button" class="pill" data-showcase-tab="ui" role="tab" aria-selected="false">Дизайн-система</button>
+      <button type="button" class="pill" data-showcase-tab="sec" role="tab" aria-selected="false">Red-Team отчёт</button>
+    </div>
+  </div>
+
+  <div class="card showcase-stage" id="home-showcase-stage">
+    <div class="showcase-panel" data-showcase-panel="web">
+      <div class="showcase-copy">
+        <h3>Чистый код, быстрая загрузка и мобильная сетка</h3>
+        <p>Передаём репозиторий без привязки к платным конструкторам: сайт открывается мгновенно на телефоне, все формы валидируются на сервере, подключена Метрика и SSL.</p>
+        <ul class="check-list">
+          <li>Проверка Core Web Vitals (LCP, CLS, INP) на десктопе и смартфоне</li>
+          <li>Семантическая вёрстка HTML5/CSS3 и чистые мета-теги для поиска</li>
+          <li>Инструкция по обновлению текстов и переносу на любой хостинг</li>
+        </ul>
+        <a href="/products/lending-pod-klyuch" class="btn btn-outline btn-sm">Открыть интерактивное превью →</a>
+      </div>
+      <div class="showcase-artifact">
+        <div class="artifact-window">
+          <div class="artifact-bar"><span>lighthouse-report.json</span><span class="badge badge-ok">98 / 100</span></div>
+          <div class="metric-bars">
+            <div class="mbar-row"><span>Загрузка (LCP)</span><strong>0.9 сек</strong></div>
+            <div class="mbar-row"><span>Сдвиг макета (CLS)</span><strong>0.01</strong></div>
+            <div class="mbar-row"><span>Отклик (INP)</span><strong>42 мс</strong></div>
+            <div class="mbar-row"><span>Адаптив 360px–1440px</span><strong>Проверено</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="showcase-panel" data-showcase-panel="bot" hidden>
+      <div class="showcase-copy">
+        <h3>Живой сценарий диалога, база знаний и уведомления</h3>
+        <p>Бот собирает контакт и детали задачи, отвечает на частые вопросы по вашим документам и отправляет структурированную карточку заявки в ваш Telegram-чат.</p>
+        <ul class="check-list">
+          <li>Защита от спама, лимит частоты запросов и валидация ввода</li>
+          <li>Исходный код на Go/Python + systemd-юнит для автоперезапуска</li>
+          <li>Редактируемый файл с вопросами, прайсом и текстами кнопок</li>
+        </ul>
+        <a href="/products/telegram-bot-zayavok" class="btn btn-outline btn-sm">Попробовать симулятор бота →</a>
+      </div>
+      <div class="showcase-artifact">
+        <div class="artifact-window">
+          <div class="artifact-bar"><span>Telegram Bot Flow</span><span class="badge badge-info">Webhook / Long-poll</span></div>
+          <div class="bot-preview-log">
+            <div class="log-in">Бот: Выберите услугу или задайте вопрос по прайсу.</div>
+            <div class="log-out">Клиент: Сколько стоит лендинг под ключ?</div>
+            <div class="log-in">Бот: Пакет «Лендинг под ключ» — 14 900 ₽, срок 4–6 дней. Забронировать слот?</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="showcase-panel" data-showcase-panel="ui" hidden>
+      <div class="showcase-copy">
+        <h3>Единые токены, состояния элементов и порядок в макете</h3>
+        <p>Вместо разрозненных картинок вы получаете систему: типографическую шкалу, цвета, кнопки, формы, таблицы, пустые состояния и экраны ошибок.</p>
+        <ul class="check-list">
+          <li>Сетка для десктопа (1280px+) и мобильных экранов (375px)</li>
+          <li>Контрастность текста WCAG AA и понятные фокус-состояния</li>
+          <li>Готовые CSS-переменные, которые разработчик переносит за час</li>
+        </ul>
+        <a href="/products/dizayn-sistema-i-makety" class="btn btn-outline btn-sm">Посмотреть стенд дизайн-системы →</a>
+      </div>
+      <div class="showcase-artifact">
+        <div class="artifact-window">
+          <div class="artifact-bar"><span>design-tokens.css</span><span class="badge badge-ok">WCAG AA</span></div>
+          <div class="token-grid-demo">
+            <div><span class="swatch-lg sw-paper-lg"></span><small>Бумага #F4F2EC</small></div>
+            <div><span class="swatch-lg sw-ink-lg"></span><small>Графит #16181D</small></div>
+            <div><span class="swatch-lg sw-blue-lg"></span><small>Акцент #1E4D8C</small></div>
+            <div><span class="swatch-lg sw-ok-lg"></span><small>Успех #1B5A38</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="showcase-panel" data-showcase-panel="sec" hidden>
+      <div class="showcase-copy">
+        <h3>Проверка на взлом до выхода на реальных пользователей</h3>
+        <p>Тестируем авторизацию, защиту от брутфорса, CSRF/XSS, подмену цен, IDOR, гонки при оформлении и конфигурацию сервера — и закрываем найденные уязвимости.</p>
+        <ul class="check-list">
+          <li>Отчёт по критичности (Critical / High / Medium / Low) с шагами воспроизведения</li>
+          <li>Набор автотестов безопасности, который можно гонять перед каждым релизом</li>
+          <li>Проверка HTTPS, CSP-заголовков, HttpOnly cookies и резервных копий</li>
+        </ul>
+        <a href="/products/audit-bezopasnosti-web" class="btn btn-outline btn-sm">Запустить демо-проверку защиты →</a>
+      </div>
+      <div class="showcase-artifact">
+        <div class="artifact-window">
+          <div class="artifact-bar"><span>security-audit.log</span><span class="badge badge-ok">0 Critical / 0 High</span></div>
+          <div class="metric-bars">
+            <div class="mbar-row"><span>Auth &amp; PBKDF2 / Rate-Limit</span><strong>Закрыто</strong></div>
+            <div class="mbar-row"><span>CSRF &amp; Origin Isolation</span><strong>Закрыто</strong></div>
+            <div class="mbar-row"><span>Price Tampering &amp; Races</span><strong>Закрыто</strong></div>
+            <div class="mbar-row"><span>Hidden Admin Path + 404</span><strong>Закрыто</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Как проходит заказ -->
+<section class="content-section" id="process">
+  <div class="section-head">
+    <div>
+      <h2>Как проходит работа</h2>
+      <p class="muted">Прозрачная цепочка без долгих пресейлов и «обсудим бюджет на созвоне».</p>
+    </div>
+  </div>
+
+  <div class="steps-grid">
+    <div class="card step-card">
+      <span class="step-label">Этап 1</span>
+      <h3>Сборка корзины</h3>
+      <p class="muted">Выбираете нужные пакеты услуг, сразу видите итоговую сумму и доступность слотов.</p>
+    </div>
+    <div class="card step-card">
+      <span class="step-label">Этап 2</span>
+      <h3>Бронь слота и токен</h3>
+      <p class="muted">После оформления сервер фиксирует цену, резервирует слот и выдаёт приватный токен трекера.</p>
+    </div>
+    <div class="card step-card">
+      <span class="step-label">Этап 3</span>
+      <h3>Реализация и показ</h3>
+      <p class="muted">Отслеживаете статусы («В работе» → «На проверке»), тестируете демо и вносите правки.</p>
+    </div>
+    <div class="card step-card">
+      <span class="step-label">Этап 4</span>
+      <h3>Передача кода и запуск</h3>
+      <p class="muted">Получаете исходный код, доступы к серверу, автотесты и короткую инструкцию по поддержке.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Честное сравнение форматов -->
+<section class="content-section" id="compare">
+  <div class="section-head">
+    <div>
+      <h2>Корзина услуг против агентства и биржи фриланса</h2>
+      <p class="muted">Почему фиксированные пакеты удобнее для запуска и доработки проектов.</p>
+    </div>
+  </div>
+
+  <div class="card table-card">
+    <div class="table-wrap">
+      <table class="data-table compare-table">
+        <thead>
+          <tr>
+            <th>Критерий</th>
+            <th class="col-highlight">КонтурКод (пакеты в корзине)</th>
+            <th>Классическое агентство</th>
+            <th>Случайный фрилансер</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Цена до старта</strong></td>
+            <td class="col-highlight">Фиксирована в каталоге и пересчитывается сервером</td>
+            <td>После 2–3 созвонов и долгой сметы</td>
+            <td>Часто меняется в процессе</td>
+          </tr>
+          <tr>
+            <td><strong>Порог входа</strong></td>
+            <td class="col-highlight">От 1 800 ₽ за точечную задачу</td>
+            <td>Обычно от 150 000–300 000 ₽</td>
+            <td>Низкий, но высокий риск срыва</td>
+          </tr>
+          <tr>
+            <td><strong>Проверка безопасности</strong></td>
+            <td class="col-highlight">Встроена: CSRF, XSS, серверные расчёты, тесты</td>
+            <td>За отдельный дорогой чек</td>
+            <td>Почти не проверяется</td>
+          </tr>
+          <tr>
+            <td><strong>Исходный код и права</strong></td>
+            <td class="col-highlight">Полностью передаются вам без привязки к платформе</td>
+            <td>Часто привязка к закрытой CMS</td>
+            <td>Зависит от договорённостей</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Инженерные стандарты -->
+<section class="content-section" id="standards">
+  <div class="section-head">
+    <div>
+      <h2>Инженерные стандарты студии</h2>
+      <p class="muted">То, что включено в каждую разработку по умолчанию.</p>
+    </div>
+  </div>
+
+  <div class="standards-grid">
+    <article class="card standard-item">
+      <h3>Без тяжёлых зависимостей</h3>
+      <p class="muted">Используем проверенные стандартные инструменты, чтобы проект быстро собирался и не разваливался через полгода из-за устаревших плагинов.</p>
+    </article>
+    <article class="card standard-item">
+      <h3>Защита с первого дня</h3>
+      <p class="muted">Все критичные вычисления, проверки прав и цен выполняются строго на сервере. Формы защищены CSRF-токенами и строгой валидацией.</p>
+    </article>
+    <article class="card standard-item">
+      <h3>Атомарность и бэкапы</h3>
+      <p class="muted">Данные не теряются при сбоях, статусы заказов защищены конечным автоматом, а на сервере настраивается регулярное резервное копирование.</p>
+    </article>
+    <article class="card standard-item">
+      <h3>Понятная документация</h3>
+      <p class="muted">К каждому проекту прилагается короткий README: как запустить локально, какие переменные окружения задать и как выложить обновление.</p>
+    </article>
+  </div>
+</section>
+
+<!-- 8. Частые вопросы и финальный блок -->
+<section class="content-section" id="faq">
+  <div class="section-head">
+    <div>
+      <h2>Частые вопросы</h2>
+      <p class="muted">Короткие ответы на главные вопросы перед оформлением заказа.</p>
+    </div>
+  </div>
+
+  <div class="faq-list">
+    <details class="card faq-item" open>
+      <summary>Можно ли скомбинировать несколько услуг в одном заказе?</summary>
+      <p>Да, именно для этого сделана корзина. Добавьте нужные пакеты — например, лендинг + SEO + настройку VPS. Если сумма от 5 000 ₽, стартовый онбординг (650 ₽) обнуляется автоматически.</p>
+    </details>
+    <details class="card faq-item">
+      <summary>Как я узнаю, на каком этапе находится мой заказ?</summary>
+      <p>Сразу после оформления система выдаст номер заказа и одноразовый секретный токен. По ним на странице «Статус заказа» вы в любой момент увидите текущий этап и полную историю изменений.</p>
+    </details>
+    <details class="card faq-item">
+      <summary>Что будет, если отменить заказ до начала сдачи?</summary>
+      <p>Заказ можно отменить на этапах «Новый», «Подтверждён» или «В работе» — слоты автоматически возвращаются в расписание студии.</p>
+    </details>
+    <details class="card faq-item">
+      <summary>Остаётся ли исходный код у меня?</summary>
+      <p>Да. После сдачи вы получаете полный исходный код, инструкции по запуску и все доступы к вашему серверу и домену.</p>
+    </details>
+  </div>
+
+  <div class="cta-band">
+    <div>
+      <h3>Готовы собрать задачу под ваш проект?</h3>
+      <p class="muted">Откройте корзину, чтобы проверить итоговую сумму, или выберите первый пакет в каталоге.</p>
+    </div>
+    <div class="hero-actions">
+      <a href="/cart" class="btn btn-primary">Перейти в корзину</a>
+      <a href="#catalog-grid-section" class="btn btn-outline">К списку услуг</a>
+    </div>
+  </div>
+</section>
+{{end}}

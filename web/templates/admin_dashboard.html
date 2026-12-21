@@ -1,0 +1,148 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>Сводка студии КонтурКод</h1>
+    <p class="muted">Выручка без учёта отмен, текущая очередь заказов, остаток слотов и защита панели.</p>
+  </div>
+  <div class="page-head-actions">
+    <button type="button" id="admin-create-test-order-btn" class="btn btn-secondary">+ Создать тест-заказ</button>
+    <a href="{{.AdminBase}}/catalog" class="btn btn-outline">Управление услугами</a>
+    <a href="{{.AdminBase}}/orders" class="btn btn-primary">Управление заказами</a>
+  </div>
+</div>
+
+<!-- Баннер результата создания тест-заказа -->
+<section id="test-order-result" class="card test-order-banner" hidden>
+  <div class="test-order-head">
+    <div>
+      <span class="badge badge-ok">Тест-заказ создан</span>
+      <strong id="test-order-number" class="mono-value"></strong>
+    </div>
+    <button type="button" id="test-order-close" class="btn btn-outline btn-xs">Скрыть</button>
+  </div>
+  <p class="muted small-text">Токен одноразовый — скопируйте его, чтобы проверить новый визуальный трекер заказов от лица клиента:</p>
+  <div class="token-box">
+    <div>
+      <span class="token-label">Токен отслеживания</span>
+      <strong id="test-order-token" class="mono-value"></strong>
+    </div>
+    <div class="page-head-actions">
+      <button type="button" id="test-order-copy-btn" class="btn btn-secondary btn-sm">Скопировать данные</button>
+      <a id="test-order-track-link" href="/orders/lookup" class="btn btn-primary btn-sm" target="_blank" rel="noopener">Открыть трекер →</a>
+    </div>
+  </div>
+</section>
+
+<section class="kpi-grid" aria-label="Ключевые показатели">
+  <article class="card kpi-card">
+    <span class="kpi-label">Чистая выручка</span>
+    <strong class="kpi-value" id="kpi-revenue">{{formatCents .Metrics.RevenueCents}}</strong>
+  </article>
+  <article class="card kpi-card">
+    <span class="kpi-label">Всего заказов</span>
+    <strong class="kpi-value" id="kpi-orders">{{.Metrics.TotalOrders}}</strong>
+  </article>
+  <article class="card kpi-card">
+    <span class="kpi-label">Активных услуг</span>
+    <strong class="kpi-value" id="kpi-active-skus">{{.Metrics.ActiveProducts}}</strong>
+  </article>
+  <article class="card kpi-card">
+    <span class="kpi-label">Мало слотов (&le; 5)</span>
+    <strong class="kpi-value" id="kpi-low-stock">{{.Metrics.LowStockProducts}}</strong>
+  </article>
+</section>
+
+<div class="dashboard-split">
+  <section class="card">
+    <h2>Заказы по статусам</h2>
+    <dl class="status-breakdown" id="dashboard-status-breakdown">
+      <div class="status-row"><dt>Новый (pending)</dt><dd><span class="badge badge-warn">{{statusCount .Metrics.OrdersByStatus "pending"}}</span></dd></div>
+      <div class="status-row"><dt>Подтверждён (confirmed)</dt><dd><span class="badge badge-info">{{statusCount .Metrics.OrdersByStatus "confirmed"}}</span></dd></div>
+      <div class="status-row"><dt>В работе (preparing)</dt><dd><span class="badge badge-info">{{statusCount .Metrics.OrdersByStatus "preparing"}}</span></dd></div>
+      <div class="status-row"><dt>На проверке (shipped)</dt><dd><span class="badge badge-accent">{{statusCount .Metrics.OrdersByStatus "shipped"}}</span></dd></div>
+      <div class="status-row"><dt>Сдан (delivered)</dt><dd><span class="badge badge-ok">{{statusCount .Metrics.OrdersByStatus "delivered"}}</span></dd></div>
+      <div class="status-row"><dt>Отменён (cancelled)</dt><dd><span class="badge badge-danger">{{statusCount .Metrics.OrdersByStatus "cancelled"}}</span></dd></div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>Услуги с малым числом слотов</h2>
+    {{if .LowStockItems}}
+    <ul class="watchlist" id="low-stock-list">
+      {{range .LowStockItems}}
+      <li class="watchlist-item">
+        <div>
+          <strong>{{.Name}}</strong>
+          <small class="muted">{{.SKU}} &bull; {{categoryLabel .Category}}</small>
+        </div>
+        <span class="{{stockBadgeClass .}}">Слотов: {{.StockQty}}</span>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <p class="muted">По всем активным услугам достаточно свободных слотов.</p>
+    {{end}}
+  </section>
+</div>
+
+<!-- Панель безопасности и журнал аудита -->
+<section class="card security-panel">
+  <div class="editor-head">
+    <div>
+      <h2>Защита панели и журнал безопасности</h2>
+      <p class="muted small-text">Фиксируются входы, ошибки пароля, попытки сканирования <code>/admin</code>, смены статусов и управление сессиями.</p>
+    </div>
+    <button type="button" id="admin-logout-all-btn" class="btn btn-danger-outline btn-sm">Выйти со всех устройств</button>
+  </div>
+
+  <div class="sec-posture-grid">
+    <div class="sec-posture-item">
+      <span class="muted small-text">Скрытый путь панели</span>
+      <strong>Активен (<code>/admin</code> → 404)</strong>
+    </div>
+    <div class="sec-posture-item">
+      <span class="muted small-text">Активные сессии</span>
+      <strong>{{.ActiveSessions}} из 16</strong>
+    </div>
+    <div class="sec-posture-item">
+      <span class="muted small-text">2FA (TOTP RFC 6238)</span>
+      <strong>{{if .TOTPEnabled}}Включена{{else}}Готова (задайте TOTP_SECRET){{end}}</strong>
+    </div>
+    <div class="sec-posture-item">
+      <span class="muted small-text">Анти-брутфорс + PBKDF2</span>
+      <strong>Активен (лимит + защита от DoS)</strong>
+    </div>
+  </div>
+
+  {{if .AuditEvents}}
+  <div class="table-wrap audit-table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Время (UTC)</th>
+          <th>Событие</th>
+          <th>Оператор</th>
+          <th>IP</th>
+          <th>Детали</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .AuditEvents}}
+        <tr>
+          <td class="mono-cell small-text">{{formatTime .At}}</td>
+          <td>
+            <span class="badge {{if eq .Level "danger"}}badge-danger{{else if eq .Level "warn"}}badge-warn{{else}}badge-info{{end}}">{{.Event}}</span>
+          </td>
+          <td class="small-text">{{.Actor}}</td>
+          <td class="mono-cell small-text">{{.IP}}</td>
+          <td class="small-text">{{.Details}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="muted small-text">Событий безопасности пока не зафиксировано.</p>
+  {{end}}
+</section>
+{{end}}
